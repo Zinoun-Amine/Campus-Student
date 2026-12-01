@@ -50,7 +50,7 @@ test('Public hero, search, category filtering and empty/reset remain connected t
  assert.equal(await p.locator('.filters input[name=q]').inputValue(),'')
 })
 test('Event tabs preserve keyboard navigation and display the real capacity',async t=>{
- const p=await actor(t,'etudiant@usms.ma')
+ const p=await actor(t,'etudiant@usms.ac.ma')
  const events=await(await p.request.get(base+'/api/v1/events')).json(),event=events.find(e=>!e.passe)||events[0]
  await p.goto(base+'/#/events/'+event.id)
  await p.getByRole('tab',{name:'Description',exact:true}).waitFor()
@@ -61,7 +61,7 @@ test('Event tabs preserve keyboard navigation and display the real capacity',asy
  await p.keyboard.press('Home')
  assert.equal(await p.getByRole('tab',{name:'Description',exact:true}).getAttribute('aria-selected'),'true')
 })
-for(const email of ['etudiant@usms.ma','annonceur@usms.ma']){
+for(const email of ['etudiant@usms.ac.ma','annonceur@usms.ac.ma']){
  test('Wizard transitions retain every entered value for '+email,async t=>{
   const p=await actor(t,email,'no-preference')
   await p.goto(base+'/#/manage/events/new')
@@ -88,7 +88,7 @@ for(const email of ['etudiant@usms.ma','annonceur@usms.ma']){
  })
 }
 test('Reduced-motion keeps pages, cards, dropdown and wizard still without remounting forms',async t=>{
- const p=await actor(t,'etudiant@usms.ma')
+ const p=await actor(t,'etudiant@usms.ac.ma')
  for(const path of ['/home','/manage','/manage/events/new']){
   await p.goto(base+'/#'+path)
   await p.locator('main h1').first().waitFor()

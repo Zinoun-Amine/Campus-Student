@@ -164,7 +164,7 @@ class EventModerationTests {
 
     private UUID user(String role) {
         UUID id = UUID.randomUUID();
-        store.update("INSERT INTO utilisateur(id, nom, prenom, email, mot_de_passe_hash, role, actif, est_verifie) VALUES (?, 'D01', 'Test', ?, 'test-hash', ?, true, true)", id, "d01-" + id + "@usms.ma", role);
+        store.update("INSERT INTO utilisateur(id, nom, prenom, email, mot_de_passe_hash, role, actif, est_verifie) VALUES (?, 'D01', 'Test', ?, 'test-hash', ?, true, true)", id, "d01-" + id + "@usms.ac.ma", role);
         if ("ETUDIANT".equals(role)) store.update("INSERT INTO etudiant(utilisateur_id) VALUES (?)", id);
         if ("ADMINISTRATEUR".equals(role)) store.update("INSERT INTO administrateur(utilisateur_id) VALUES (?)", id);
         if ("ANNONCEUR".equals(role)) store.update("INSERT INTO annonceur(utilisateur_id, nom_organisation) VALUES (?, 'D01 organisation')", id);

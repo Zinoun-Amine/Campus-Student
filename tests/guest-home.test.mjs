@@ -49,7 +49,7 @@ async function home(page) {
   })
 }
 async function login(page) {
-  await page.getByLabel('Adresse universitaire', { exact: true }).fill('etudiant@usms.ma')
+  await page.getByLabel('Adresse universitaire', { exact: true }).fill('etudiant@usms.ac.ma')
   await page.getByLabel('Mot de passe', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Connexion', exact: true }).click()
   await page.locator('.account-menu').waitFor()

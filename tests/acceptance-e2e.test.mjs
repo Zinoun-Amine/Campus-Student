@@ -209,11 +209,11 @@ test('Isolated end-to-end acceptance: real memberships, confirmation and conditi
   }
 
   await scenario('SETUP', 'Verified disposable students, official clubs and contextual managers', async () => {
-    admin = await actor('admin', 'admin@usms.ma')
-    manager = await actor('manager', 'etudiant@usms.ma')
-    otherManager = await actor('other-manager', tag + '-manager@usms.ma')
-    alice = await actor('alice', tag + '-alice@usms.ma')
-    bob = await actor('bob', tag + '-bob@usms.ma')
+    admin = await actor('admin', 'admin@usms.ac.ma')
+    manager = await actor('manager', 'etudiant@usms.ac.ma')
+    otherManager = await actor('other-manager', tag + '-manager@usms.ac.ma')
+    alice = await actor('alice', tag + '-alice@usms.ac.ma')
+    bob = await actor('bob', tag + '-bob@usms.ac.ma')
     visitor = await actor('visitor')
     await login(admin)
     await login(manager)

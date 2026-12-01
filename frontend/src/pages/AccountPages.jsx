@@ -75,7 +75,7 @@ export function AuthPage({ mode = "login", onAuthenticated, returnTo }) {
           </p>
         )}
         {mode === "register" && (
-          <p>Utilisez votre adresse universitaire @usms.ma.</p>
+          <p>Utilisez votre adresse universitaire @usms.ac.ma.</p>
         )}
         {mode === "verify" && (
           <p>
@@ -116,7 +116,7 @@ export function AuthPage({ mode = "login", onAuthenticated, returnTo }) {
             icon="mail"
             type="email"
             {...draft("email", email)}
-            placeholder="prenom.nom@usms.ma"
+            placeholder="prenom.nom@usms.ac.ma"
             required
             autoComplete="email"
             maxLength={254}
@@ -191,7 +191,7 @@ export function AuthPage({ mode = "login", onAuthenticated, returnTo }) {
           </Form>
         )}
         <p className="auth-security">
-          <Icon name="lock" size={14} /> Réservé aux adresses universitaires @usms.ma
+          <Icon name="lock" size={14} /> Réservé aux adresses universitaires @usms.ac.ma
         </p>
       </section>
     </AuthLayout>

@@ -141,10 +141,10 @@ async function checkSidebar(page, width, height, role, path) {
 
 for (const [role, email, routes, primary] of [
   ['visitor', null, ['/home', '/events', '/event-detail', '/clubs', '/club-detail'], '/home'],
-  ['student', 'etudiant@usms.ma', ['/profile', '/home', '/events', '/event-detail', '/clubs', '/club-detail', '/planning', '/registrations', '/memberships'], '/profile'],
-  ['manager', 'etudiant@usms.ma', ['/manage', '/manage/events', '/manage/events/new', '/manage/members', '/home', '/profile', '/planning', '/registrations', '/memberships'], '/manage'],
-  ['advertiser', 'annonceur@usms.ma', ['/manage', '/manage/events', '/manage/events/new', '/home', '/events', '/clubs'], '/manage'],
-  ['admin', 'admin@usms.ma', ['/admin/users', '/admin/events', '/admin/clubs', '/home', '/events', '/clubs'], '/admin/users'],
+  ['student', 'etudiant@usms.ac.ma', ['/profile', '/home', '/events', '/event-detail', '/clubs', '/club-detail', '/planning', '/registrations', '/memberships'], '/profile'],
+  ['manager', 'etudiant@usms.ac.ma', ['/manage', '/manage/events', '/manage/events/new', '/manage/members', '/home', '/profile', '/planning', '/registrations', '/memberships'], '/manage'],
+  ['advertiser', 'annonceur@usms.ac.ma', ['/manage', '/manage/events', '/manage/events/new', '/home', '/events', '/clubs'], '/manage'],
+  ['admin', 'admin@usms.ac.ma', ['/admin/users', '/admin/events', '/admin/clubs', '/home', '/events', '/clubs'], '/admin/users'],
 ]) {
   test(role + ': every required layout across requested widths and two short heights', async t => {
     const page = await actor(t, email)
@@ -221,7 +221,7 @@ test('Wizard steps and inline administration forms fit every requested viewport'
       assert.ok(reachable, view + ': control can be reached ' + JSON.stringify({ width, height, box, control: await control.evaluate(el => ({ tag: el.tagName, name: el.name, text: el.textContent.slice(0, 50) })) }))
     }
   }
-  for (const [role, email] of [['manager', 'etudiant@usms.ma'], ['advertiser', 'annonceur@usms.ma']]) {
+  for (const [role, email] of [['manager', 'etudiant@usms.ac.ma'], ['advertiser', 'annonceur@usms.ac.ma']]) {
     const page = await actor(t, email)
     for (const width of widths) for (const height of heights) {
       await page.setViewportSize({ width, height })
@@ -240,7 +240,7 @@ test('Wizard steps and inline administration forms fit every requested viewport'
       await page.goto(base + '/#/manage')
     }
   }
-  const page = await actor(t, 'admin@usms.ma')
+  const page = await actor(t, 'admin@usms.ac.ma')
   for (const width of widths) for (const height of heights) {
     await page.setViewportSize({ width, height })
     await page.goto(base + '/#/admin/users')

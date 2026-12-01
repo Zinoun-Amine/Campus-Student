@@ -73,7 +73,7 @@ class DemoDataTests {
         assertEquals(2, count("inscription"));
         assertEquals(7, count("adhesion_club"));
         assertTrue(store.list("SELECT * FROM evenement").stream().allMatch(e -> "PUBLIE".equals(e.get("statut"))));
-        assertEquals(List.of("admin@usms.ma", "annonceur@usms.ma", "etudiant@usms.ma"), store.list("SELECT email FROM utilisateur ORDER BY email").stream().map(u -> u.get("email")).toList());
+        assertEquals(List.of("admin@usms.ac.ma", "annonceur@usms.ac.ma", "etudiant@usms.ac.ma"), store.list("SELECT email FROM utilisateur ORDER BY email").stream().map(u -> u.get("email")).toList());
         assertEquals(7, store.list("SELECT * FROM uploaded_media WHERE public_read = true").size());
         assertTrue(store.list("SELECT * FROM club").stream().allMatch(c -> c.get("logoUrl").toString().startsWith("/api/v1/media/")));
         assertTrue(store.list("SELECT * FROM adhesion_club").stream().allMatch(m -> "RESPONSABLE".equals(m.get("roleDansClub")) && "ACCEPTE".equals(m.get("statut"))));
@@ -85,7 +85,7 @@ class DemoDataTests {
     @Test
     void legacyUpgradePreservesAllEventStatesRegistrationsCredentialsAndUnrelatedUsers() {
         legacy();
-        UUID real = user("real-student@usms.ma", "ETUDIANT");
+        UUID real = user("real-student@usms.ac.ma", "ETUDIANT");
         UUID oldClub = (UUID) store.one("SELECT id FROM club WHERE categorie = 'Technologie'").get("id");
         UUID event = UUID.randomUUID();
         store.update("INSERT INTO evenement(id,titre,categorie,date_heure_debut,date_heure_fin,lieu,capacite_max,statut,club_id) VALUES (?,'Web','Technologie',now()+interval '1 day',now()+interval '2 days','Campus',10,'PUBLIE',?)", event, oldClub);
@@ -105,7 +105,7 @@ class DemoDataTests {
         assertEquals(7, count("utilisateur"));
         assertEquals(true, store.one("SELECT actif FROM utilisateur WHERE id = ?", real).get("actif"));
         assertEquals(4, store.list("SELECT id FROM utilisateur WHERE actif = true").size(), "Real users remain active in addition to the three demo users");
-        assertEquals(7, store.list("SELECT id FROM adhesion_club WHERE etudiant_id = ? AND role_dans_club = 'RESPONSABLE' AND statut = 'ACCEPTE'", id("etudiant@usms.ma")).size());
+        assertEquals(7, store.list("SELECT id FROM adhesion_club WHERE etudiant_id = ? AND role_dans_club = 'RESPONSABLE' AND statut = 'ACCEPTE'", id("etudiant@usms.ac.ma")).size());
         var after = snapshot();
         run();
         assertTrue(after.equals(snapshot()), "Restart changed state");
@@ -160,7 +160,7 @@ class DemoDataTests {
         previousCopy();
         UUID web = UUID.fromString("8c8a82c3-0c70-4aad-9944-551aa0c023ae");
         for (int i = 0; i < 31; i++) {
-            UUID student = user("capacity-" + i + "@usms.ma", "ETUDIANT");
+            UUID student = user("capacity-" + i + "@usms.ac.ma", "ETUDIANT");
             store.update("INSERT INTO inscription(etudiant_id,evenement_id,statut) VALUES (?,?,'CONFIRMEE')", student, web);
         }
         var event = store.one("SELECT * FROM evenement WHERE id=?", web);
@@ -218,12 +218,12 @@ class DemoDataTests {
     }
 
     private void legacy() {
-        for (String email : List.of("admin@usms.ma", "etudiant@usms.ma", "annonceur@usms.ma", "responsable@usms.ma", "responsable2@usms.ma", "etudiant2@usms.ma")) {
+        for (String email : List.of("admin@usms.ac.ma", "etudiant@usms.ac.ma", "annonceur@usms.ac.ma", "responsable@usms.ac.ma", "responsable2@usms.ac.ma", "etudiant2@usms.ac.ma")) {
             user(email, email.startsWith("admin") ? "ADMINISTRATEUR" : email.startsWith("annonceur") ? "ANNONCEUR" : "ETUDIANT");
         }
         for (var fixture : List.of(
-                new String[]{"Club Informatique — Démo", "Ateliers et rencontres autour de l’informatique.", "Technologie", "responsable@usms.ma"},
-                new String[]{"Club Culture — Démo", "Rencontres et activités culturelles du campus.", "Culture", "responsable2@usms.ma"})) {
+                new String[]{"Club Informatique — Démo", "Ateliers et rencontres autour de l’informatique.", "Technologie", "responsable@usms.ac.ma"},
+                new String[]{"Club Culture — Démo", "Rencontres et activités culturelles du campus.", "Culture", "responsable2@usms.ac.ma"})) {
             UUID club = UUID.randomUUID();
             store.update("INSERT INTO club(id,nom_club,description,categorie) VALUES (?,?,?,?)", club, fixture[0], fixture[1], fixture[2]);
             store.update("INSERT INTO adhesion_club(etudiant_id,club_id,role_dans_club,statut) VALUES (?,?,'RESPONSABLE','ACCEPTE')", id(fixture[3]), club);

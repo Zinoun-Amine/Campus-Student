@@ -138,7 +138,7 @@ public class AccountService {
 
     public static String universityEmail(String address) {
         String email = address.trim().toLowerCase(Locale.ROOT);
-        if (!email.matches("[^@\\s]+@usms\\.ma")) throw new ApiException(422, "UNIVERSITY_EMAIL_REQUIRED", "Utilisez votre adresse universitaire @usms.ma.");
+        if (!email.matches("[^@\\s]+@usms\\.ac\\.ma")) throw new ApiException(422, "UNIVERSITY_EMAIL_REQUIRED", "Utilisez votre adresse universitaire @usms.ac.ma.");
         return email;
     }
 

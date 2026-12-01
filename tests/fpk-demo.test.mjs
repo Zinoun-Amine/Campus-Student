@@ -107,7 +107,7 @@ test('Published event IDs, content, dates, capacity and advertiser ownership mat
       assert.equal(e.clubId,club.id);assert.equal(e.organisateur,club.nomClub);assert.equal(e.annonceurId,null)
     }else{
       assert.equal(e.clubId,null)
-      assert.equal(e.annonceurId,state.accounts.find(u=>u.email==='annonceur@usms.ma').id)
+      assert.equal(e.annonceurId,state.accounts.find(u=>u.email==='annonceur@usms.ac.ma').id)
       assert.equal(e.organisateur,'Service universitaire')
     }
   }
@@ -115,8 +115,8 @@ test('Published event IDs, content, dates, capacity and advertiser ownership mat
 })
 
 test('Only three demo identities are active; contextual managers and global permissions remain correct',async()=>{
-  assert.deepEqual(state.accounts.filter(u=>u.actif).map(u=>u.email).sort(),['admin@usms.ma','annonceur@usms.ma','etudiant@usms.ma'])
-  for(const [email,role]of[['admin@usms.ma','ADMINISTRATEUR'],['etudiant@usms.ma','ETUDIANT'],['annonceur@usms.ma','ANNONCEUR']]){
+  assert.deepEqual(state.accounts.filter(u=>u.actif).map(u=>u.email).sort(),['admin@usms.ac.ma','annonceur@usms.ac.ma','etudiant@usms.ac.ma'])
+  for(const [email,role]of[['admin@usms.ac.ma','ADMINISTRATEUR'],['etudiant@usms.ac.ma','ETUDIANT'],['annonceur@usms.ac.ma','ANNONCEUR']]){
     const p=await actor(email)
     const me=await(await p.request.get(base+'/api/v1/me')).json()
     assert.equal(me.role,role);assert.equal(me.actif,true);assert.equal(me.estVerifie,true)
@@ -127,7 +127,7 @@ test('Only three demo identities are active; contextual managers and global perm
       await p.goto(base+'/#/manage');await p.locator('.event-counters').waitFor();await screen(p,'student-manager-dashboard')
     }else if(role==='ADMINISTRATEUR'){
       const adminClubs=await(await p.request.get(base+'/api/v1/admin/clubs')).json()
-      for(const club of adminClubs.filter(c=>c.statutActif))assert.deepEqual(club.responsables.map(u=>u.email),['etudiant@usms.ma'])
+      for(const club of adminClubs.filter(c=>c.statutActif))assert.deepEqual(club.responsables.map(u=>u.email),['etudiant@usms.ac.ma'])
       await p.goto(base+'/#/admin/clubs');await p.locator('.admin-club-card').first().waitFor();await screen(p,'admin-clubs')
     }else{
       assert.equal((await p.request.get(base+'/api/v1/clubs/'+clubs[0].id+'/memberships')).status(),403)
@@ -169,12 +169,12 @@ test('Rehearsal/upgrade retains all original rows and only applies the approved 
   assert.deepEqual(sorted(state.registrations),sorted(before.registrations),'Registration history must be unchanged')
   assert.equal(state.accounts.length,before.accounts.length)
   for(const prior of before.accounts){
-    const retired=['responsable@usms.ma','responsable2@usms.ma','etudiant2@usms.ma'].includes(prior.email)
+    const retired=['responsable@usms.ac.ma','responsable2@usms.ac.ma','etudiant2@usms.ac.ma'].includes(prior.email)
     assert.deepEqual(state.accounts.find(u=>u.id===prior.id),{...prior,actif:retired?false:prior.actif})
   }
   for(const prior of before.memberships){
     const migratedClub=['Club Informatique — Démo','Club Culture — Démo'].some(name=>before.clubs.find(c=>c.id===prior.club_id)?.nom_club===name)
-    const retiredManager=before.accounts.some(u=>u.id===prior.etudiant_id&&['responsable@usms.ma','responsable2@usms.ma'].includes(u.email))
+    const retiredManager=before.accounts.some(u=>u.id===prior.etudiant_id&&['responsable@usms.ac.ma','responsable2@usms.ac.ma'].includes(u.email))
     assert.deepEqual(state.memberships.find(m=>m.id===prior.id),{...prior,role_dans_club:migratedClub&&retiredManager?'MEMBRE':prior.role_dans_club})
   }
   const legacy=before.clubs.some(c=>['Club Informatique — Démo','Club Culture — Démo'].includes(c.nom_club))

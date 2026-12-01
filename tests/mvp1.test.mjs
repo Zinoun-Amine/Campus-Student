@@ -85,20 +85,21 @@ test('MVP 1 acceptance against the demo application and PostgreSQL', async (t) =
     if (club) await admin.expect('PUT', `/admin/clubs/${club.id}`, 200, { ...club, statutActif: false, responsableId: null })
   })
 
-  const adminUser = await admin.login('admin@usms.ma')
+  const adminUser = await admin.login('admin@usms.ac.ma')
   assert.equal(adminUser.role, 'ADMINISTRATEUR')
-  const managerUser = await manager.login('etudiant@usms.ma')
-  const managerEmail = `recette-manager-${suffix}@usms.ma`
+  const managerUser = await manager.login('etudiant@usms.ac.ma')
+  const managerEmail = `recette-manager-${suffix}@usms.ac.ma`
   await otherManager.expect('POST', '/auth/register', 201, {nom:'Recette',prenom:'Manager',email:managerEmail,motDePasse:password})
   const managerOtp = await emailFor(managerEmail, 'Vérifiez')
   await otherManager.expect('POST', '/auth/verify', 204, {email:managerEmail,code:managerOtp.Text.match(/\b[0-9]{6}\b/)[0]})
   await otherManager.login(managerEmail)
-  await advertiser.login('annonceur@usms.ma')
+  await advertiser.login('annonceur@usms.ac.ma')
 
   await t.test('US01–US03 · university email, duplicate, OTP delivery, verification and session', async () => {
-    const email = `recette-${suffix}@usms.ma`
+    const email = `recette-${suffix}@usms.ac.ma`
     const signup = { nom: 'Recette', prenom: 'MVP', email, motDePasse: password, cneApogee: 'TEST-CNE' }
     await visitor.expect('POST', '/auth/register', 422, { ...signup, email: 'recette@gmail.com' })
+    await visitor.expect('POST', '/auth/register', 422, { ...signup, email: `recette-old-${suffix}@usms.ma` })
     await student.expect('POST', '/auth/register', 201, signup)
     await student.expect('POST', '/auth/register', 409, signup)
     await student.expect('POST', '/auth/session', 403, { email, motDePasse: password })
@@ -110,7 +111,7 @@ test('MVP 1 acceptance against the demo application and PostgreSQL', async (t) =
     assert.equal(studentUser.actif, true)
     assert.equal(studentUser.profile.cneApogee, 'TEST-CNE')
 
-    const secondEmail = `recette-b-${suffix}@usms.ma`
+    const secondEmail = `recette-b-${suffix}@usms.ac.ma`
     await second.expect('POST', '/auth/register', 201, { ...signup, email: secondEmail })
     const secondMessage = await emailFor(secondEmail, 'Vérifiez')
     await second.expect('POST', '/auth/verify', 204, { email: secondEmail, code: secondMessage.Text.match(/\b[0-9]{6}\b/)[0] })
@@ -121,7 +122,7 @@ test('MVP 1 acceptance against the demo application and PostgreSQL', async (t) =
     await student.expect('GET', '/admin/users', 403)
     await student.expect('PATCH', '/me/profile', 403, { filiere: 'Test', niveau: 'L3', centresInteret: [] }, false)
     const profile = await student.expect('PATCH', '/me/profile', 200, {
-      filiere: 'Informatique', niveau: 'L3', centresInteret: ['Web', 'Clubs'], email: 'changed@usms.ma', cneApogee: 'CHANGED',
+      filiere: 'Informatique', niveau: 'L3', centresInteret: ['Web', 'Clubs'], email: 'changed@usms.ac.ma', cneApogee: 'CHANGED',
     })
     assert.equal(profile.email, studentUser.email)
     assert.equal(profile.profile.cneApogee, 'TEST-CNE')
@@ -275,7 +276,7 @@ test('MVP 1 acceptance against the demo application and PostgreSQL', async (t) =
     await admin.expect('PATCH', `/admin/users/${secondUser.id}`, 204, { role: 'ETUDIANT' })
     assert.equal((await second.login(secondUser.email)).profile.cneApogee, 'TEST-CNE')
     const demoStudent = new Client()
-    await demoStudent.login('etudiant@usms.ma')
+    await demoStudent.login('etudiant@usms.ac.ma')
     const planning = await demoStudent.expect('GET', '/me/registrations', 200)
     assert.ok(planning.some((item) => item.evenement.passe))
     assert.ok(planning.every((item) => ['CONFIRMEE', 'ANNULEE'].includes(item.statut)))

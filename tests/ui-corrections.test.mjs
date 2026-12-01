@@ -84,7 +84,7 @@ async function openPreview(page, event) {
 }
 
 test('US06: real draft and published previews use admin data without fetching private public details', async t => {
-  const { page, context } = await session(t, 'admin@usms.ma')
+  const { page, context } = await session(t, 'admin@usms.ac.ma')
   const events = await get(context, '/admin/events')
   const publicDetailRequests = []
   page.on('request', request => {
@@ -112,7 +112,7 @@ test('US06: real draft and published previews use admin data without fetching pr
 })
 
 test('US06: SUSPENDU preview and restore control (controlled response; no event state mutation)', async t => {
-  const { page, context } = await session(t, 'admin@usms.ma')
+  const { page, context } = await session(t, 'admin@usms.ac.ma')
   const events = await get(context, '/admin/events')
   const event = { ...events.find(event => event.statut === 'BROUILLON'), statut: 'SUSPENDU' }
   assert.ok(event.id)
@@ -129,7 +129,7 @@ test('US06: SUSPENDU preview and restore control (controlled response; no event 
 })
 
 test('US06: administrator preview stays readable on mobile and tablet', async t => {
-  const { page, context } = await session(t, 'admin@usms.ma')
+  const { page, context } = await session(t, 'admin@usms.ac.ma')
   const event = (await get(context, '/admin/events')).find(event => event.statut === 'BROUILLON')
   for (const width of [320, 768]) {
     await page.setViewportSize({ width, height: 900 })
@@ -144,7 +144,7 @@ test('US06: administrator preview stays readable on mobile and tablet', async t 
   }
 })
 
-for (const email of ['etudiant@usms.ma', 'annonceur@usms.ma']) {
+for (const email of ['etudiant@usms.ac.ma', 'annonceur@usms.ac.ma']) {
   test('Admin preview remains inaccessible to ' + email, async t => {
     const { page, context } = await session(t, email)
     assert.equal((await context.request.get(base + '/api/v1/admin/events')).status(), 403)
@@ -157,7 +157,7 @@ for (const email of ['etudiant@usms.ma', 'annonceur@usms.ma']) {
 }
 
 test('Admin clubs: current assignments appear on the real card and editor without granting membership management', async t => {
-  const { page, context } = await session(t, 'admin@usms.ma')
+  const { page, context } = await session(t, 'admin@usms.ac.ma')
   const clubs = await get(context, '/admin/clubs')
   assert.ok(clubs.every(club => Array.isArray(club.responsables)))
   const club = clubs.find(club => club.responsables.length > 0)
@@ -230,7 +230,7 @@ async function lookupRecovery(page, endpoint, path, kind, onRecovered, screensho
 }
 
 test('Registration lookup: failure/retry preserves confirmed participation', async t => {
-  const { page, context } = await session(t, 'etudiant@usms.ma')
+  const { page, context } = await session(t, 'etudiant@usms.ac.ma')
   const registration = (await get(context, '/me/registrations')).find(row => row.statut === 'CONFIRMEE' && row.evenement.statut === 'PUBLIE')
   assert.ok(registration, 'Existing confirmed participation required')
   await lookupRecovery(page, '/me/registrations', '/events/' + registration.evenementId, 'inscription',
@@ -238,7 +238,7 @@ test('Registration lookup: failure/retry preserves confirmed participation', asy
 })
 
 test('Registration lookup: CTA appears only after successfully confirming absence', async t => {
-  const { page, context } = await session(t, 'etudiant@usms.ma')
+  const { page, context } = await session(t, 'etudiant@usms.ac.ma')
   const registrations = await get(context, '/me/registrations')
   const event = (await get(context, '/events')).find(event => !event.passe && event.placesRestantes > 0 && !registrations.some(row => row.evenementId === event.id && row.statut === 'CONFIRMEE'))
   assert.ok(event)
@@ -247,7 +247,7 @@ test('Registration lookup: CTA appears only after successfully confirming absenc
 })
 
 test('Membership lookup: failure/retry preserves accepted membership', async t => {
-  const { page, context } = await session(t, 'etudiant@usms.ma')
+  const { page, context } = await session(t, 'etudiant@usms.ac.ma')
   const club = (await get(context, '/me/memberships')).find(row => row.statut === 'ACCEPTE' && row.statutActif)
   assert.ok(club)
   await lookupRecovery(page, '/me/memberships', '/clubs/' + club.clubId, 'adhésion', async panel => {
@@ -258,7 +258,7 @@ test('Membership lookup: failure/retry preserves accepted membership', async t =
 })
 
 test('Membership lookup: join appears only after successfully confirming absence', async t => {
-  const { page, context } = await session(t, 'etudiant@usms.ma')
+  const { page, context } = await session(t, 'etudiant@usms.ac.ma')
   // The retained demo student manages every club. Absence is a controlled lookup fixture.
   const club = (await get(context, '/clubs'))[0]
   assert.ok(club)

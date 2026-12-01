@@ -24,12 +24,13 @@ class AccountServiceTests {
     void lookalikeUniversityDomainsAreRejected() {
         assertThrows(ApiException.class, () -> AccountService.universityEmail("test@usms.ma.example"));
         assertThrows(ApiException.class, () -> AccountService.universityEmail("test@sub.usms.ma"));
-        assertEquals("test@usms.ma", AccountService.universityEmail("TEST@USMS.MA"));
+        assertThrows(ApiException.class, () -> AccountService.universityEmail("test@usms.ma"));
+        assertEquals("test@usms.ac.ma", AccountService.universityEmail("TEST@USMS.AC.MA"));
     }
 
     @Test
     void passwordsOverTheBcryptByteLimitAreRejectedBeforePersistence() {
-        var input = new Requests.Signup("Test", "Test", "test@usms.ma", "é".repeat(40), null);
+        var input = new Requests.Signup("Test", "Test", "test@usms.ac.ma", "é".repeat(40), null);
         var failure = assertThrows(ApiException.class, () -> accounts.signup(input));
         assertEquals("PASSWORD_TOO_LONG", failure.code);
         verifyNoInteractions(store);
@@ -45,7 +46,7 @@ class AccountServiceTests {
         when(store.one(anyString(), any())).thenReturn(user);
 
         var failure = assertThrows(ApiException.class,
-                () -> accounts.verify(new Requests.Verification("test@usms.ma", "123456")));
+                () -> accounts.verify(new Requests.Verification("test@usms.ac.ma", "123456")));
 
         assertEquals("OTP_EXPIRED", failure.code);
         verifyNoInteractions(passwords);
@@ -62,7 +63,7 @@ class AccountServiceTests {
         when(passwords.matches("123456", "hashed-code")).thenReturn(false);
 
         var failure = assertThrows(ApiException.class,
-                () -> accounts.verify(new Requests.Verification("test@usms.ma", "123456")));
+                () -> accounts.verify(new Requests.Verification("test@usms.ac.ma", "123456")));
 
         assertEquals("OTP_INVALID", failure.code);
         verify(store).update("UPDATE utilisateur SET verification_attempts = verification_attempts + 1 WHERE id = ?", id);
@@ -75,8 +76,8 @@ class AccountServiceTests {
                 "verificationSentAt", Instant.now().minusSeconds(1000))));
         when(passwords.encode(anyString())).thenReturn("new-hash");
 
-        accounts.resend("test@usms.ma");
+        accounts.resend("test@usms.ac.ma");
 
-        verify(mail).enqueue(eq("test@usms.ma"), contains("Vérifiez"), matches("(?s).*\\b[0-9]{6}\\b.*"));
+        verify(mail).enqueue(eq("test@usms.ac.ma"), contains("Vérifiez"), matches("(?s).*\\b[0-9]{6}\\b.*"));
     }
 }

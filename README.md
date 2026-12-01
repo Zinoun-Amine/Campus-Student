@@ -26,7 +26,8 @@ Campus360/
 └── docs/
     ├── backlog/                  Backlog produit officiel
     ├── uml/                      Diagrammes UML officiels
-    └── api/                      Documentation de conception API
+    ├── api/                      Documentation de conception API
+    └── technical.md              Architecture et exploitation technique
 ```
 
 ## Documents officiels
@@ -37,6 +38,7 @@ Campus360/
 - [Diagramme de classes](docs/uml/diagramme_classes.jpeg)
 - [Extension UML D01 approuvée](docs/uml/README.md)
 - [Documentation de conception API](docs/api/README.md)
+- [Documentation technique du projet](docs/technical.md)
 
 Le périmètre de travail couvre les stories US01 à US23 du MVP 1, telles qu’elles sont énumérées dans le backlog.
 
@@ -87,7 +89,9 @@ docker compose up --build -d
 
 Le frontend est exposé sur `http://localhost:8080`, le backend sur `http://localhost:8081` et PostgreSQL sur `localhost:15432`. Le frontend transmet `/api/` au backend. Le point de contrôle `/api/v1/health` vérifie aussi la disponibilité de PostgreSQL. La première construction télécharge les images et dépendances.
 
-Mailpit reçoit les courriels du mode démonstration. Ouvrir `http://localhost:8025` pour lire les OTP et confirmations. Les photos et logos sont conservés dans le volume `uploaded_images`. Le profil `demo` initialise les sept clubs FPK et les trois comptes prédéfinis. Sur une base vide uniquement, il reproduit les quatre événements déjà publiés du jeu validé, avec leurs dates fixes. Il ne publie jamais les brouillons et ne recalcule pas les dates au redémarrage. Voir [le jeu FPK et ses sources](docs/demo-fpk.md).
+En mode local, Mailpit capture les courriels au lieu de les envoyer vers une boîte réelle. Ouvrir `http://localhost:8025` pour lire les OTP et confirmations. Pour envoyer vers de vraies boîtes sans consentement administrateur USMS, configure un fournisseur de courriel qui fournit un relais SMTP : dans `.env`, garde `MAIL_TRANSPORT=smtp` et renseigne `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_AUTH` et `SMTP_STARTTLS` selon les paramètres fournis par ce service. Utilise dans `CAMPUS360_MAIL_FROM` une adresse d’expédition vérifiée par le fournisseur; celle-ci n’a pas besoin d’être l’adresse du destinataire. Les valeurs de `.env.example` sont prévues pour Mailpit local. Après configuration, recrée le backend avec `docker compose up -d --force-recreate backend`. Conserve les identifiants uniquement dans `.env`, jamais dans Git. La livraison réelle dépend aussi des exigences de vérification et des limites du fournisseur choisi.
+
+Pour Microsoft 365, le transport OAuth2 Microsoft Graph est aussi disponible : créer une application Entra, lui accorder la permission applicative `Mail.Send` avec consentement administrateur, puis limiter son accès à la boîte expéditrice. Dans `.env`, définir `MAIL_TRANSPORT=graph`, `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET` et `GRAPH_SENDER` (adresse de la boîte autorisée). Les secrets restent locaux et ne doivent jamais être commités. Après configuration, recréer le backend avec `docker compose up -d --force-recreate backend`. La permission applicative peut couvrir de nombreuses boîtes si elle n’est pas restreinte; consultez l’administrateur Microsoft 365 pour appliquer le moindre privilège. Voir la documentation Microsoft sur [l’API Graph `sendMail`](https://learn.microsoft.com/en-us/graph/api/user-sendmail?view=graph-rest-1.0) et [l’authentification applicative](https://learn.microsoft.com/en-us/powershell/microsoftgraph/app-only?view=graph-powershell-1.0). Les photos et logos sont conservés dans le volume `uploaded_images`. Le profil `demo` initialise les sept clubs FPK et les trois comptes prédéfinis. Sur une base vide uniquement, il reproduit les quatre événements déjà publiés du jeu validé, avec leurs dates fixes. Il ne publie jamais les brouillons et ne recalcule pas les dates au redémarrage. Voir [le jeu FPK et ses sources](docs/demo-fpk.md).
 
 `.env.example` décrit uniquement les variables attendues avec des valeurs
 vides. Le fichier `.env`, ignoré par Git, fournit les secrets à Docker Compose.
@@ -141,9 +145,9 @@ Les trois comptes prédéfinis sont vérifiés et actifs uniquement dans le prof
 
 | Compte | Usage |
 | --- | --- |
-| admin@usms.ma | Administration des comptes, clubs et événements |
-| etudiant@usms.ma | Profil étudiant, planning et responsable contextuel des sept clubs FPK |
-| annonceur@usms.ma | Publication pour l’organisme universitaire existant ; renommage en `announcer@usms.ma` en attente |
+| admin@usms.ac.ma | Administration des comptes, clubs et événements |
+| etudiant@usms.ac.ma | Profil étudiant, planning et responsable contextuel des sept clubs FPK |
+| annonceur@usms.ac.ma | Publication pour l’organisme universitaire existant ; renommage en `announcer@usms.ac.ma` en attente |
 
 Les comptes créés depuis l’interface doivent vérifier leur adresse par OTP. L’administration peut ensuite leur attribuer un rôle global. Le rôle de responsable est attribué au niveau d’un club.
 

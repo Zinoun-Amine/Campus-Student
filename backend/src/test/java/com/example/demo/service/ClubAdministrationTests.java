@@ -57,7 +57,7 @@ class ClubAdministrationTests {
         for (var assignment : assignments) {
             var fields = (Map<?, ?>) assignment;
             assertEquals(Set.of("id", "nom", "prenom", "email"), fields.keySet());
-            assertTrue(fields.get("email").toString().endsWith("@usms.ma"));
+            assertTrue(fields.get("email").toString().endsWith("@usms.ac.ma"));
         }
         assertEquals(List.of(), listing.stream().filter(c -> otherClub.equals(c.get("id"))).findFirst().orElseThrow().get("responsables"));
     }
@@ -83,7 +83,7 @@ class ClubAdministrationTests {
 
     private UUID user(String role) {
         UUID id = UUID.randomUUID();
-        store.update("INSERT INTO utilisateur(id, nom, prenom, email, mot_de_passe_hash, role, actif, est_verifie) VALUES (?, 'Interface', 'Test', ?, 'test-hash', ?, true, true)", id, "interface-" + id + "@usms.ma", role);
+        store.update("INSERT INTO utilisateur(id, nom, prenom, email, mot_de_passe_hash, role, actif, est_verifie) VALUES (?, 'Interface', 'Test', ?, 'test-hash', ?, true, true)", id, "interface-" + id + "@usms.ac.ma", role);
         if ("ETUDIANT".equals(role)) store.update("INSERT INTO etudiant(utilisateur_id) VALUES (?)", id);
         return id;
     }

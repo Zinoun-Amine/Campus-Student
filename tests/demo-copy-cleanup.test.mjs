@@ -87,7 +87,7 @@ test('Only seven club text fields, four approved event copies and the known adve
     return next?{...c,nom_club:next[2],description:next[4]}:c
   })))
   for(const key of ['registrations','memberships','accounts'])assert.deepEqual(sorted(state[key]),sorted(beforeState[key]),key+' changed')
-  const advertiserId=state.accounts.find(u=>u.email==='annonceur@usms.ma').id
+  const advertiserId=state.accounts.find(u=>u.email==='annonceur@usms.ac.ma').id
   const byOwner=items=>items.toSorted((a,b)=>a.utilisateur_id.localeCompare(b.utilisateur_id))
   assert.deepEqual(byOwner(state.advertisers),byOwner(beforeState.advertisers.map(a=>a.utilisateur_id===advertiserId?{...a,nom_organisation:'Service universitaire'}:a)))
 })
@@ -145,7 +145,7 @@ test('Guest homepage, catalogue, all event details and seven club descriptions s
 })
 
 test('Planning and manager/advertiser interfaces retain permissions and use the cleaned records',async()=>{
-  const student=await actor('etudiant@usms.ma')
+  const student=await actor('etudiant@usms.ac.ma')
   const registrations=await(await student.request.get(base+'/api/v1/me/registrations')).json()
   await student.goto(base+'/#/planning')
   await student.getByRole('button',{name:'Toutes',exact:true}).click()
@@ -156,7 +156,7 @@ test('Planning and manager/advertiser interfaces retain permissions and use the 
     await card.waitFor();assert.ok((await card.innerText()).includes(e.lieu));assert.equal(placeholder.test(await card.innerText()),false)
   }
   await capture(student,'planning-1440')
-  for(const [p,owned,name]of [[student,events.filter(e=>e.clubId),'club-manager'],[await actor('annonceur@usms.ma'),events.filter(e=>e.annonceurId),'advertiser']]){
+  for(const [p,owned,name]of [[student,events.filter(e=>e.clubId),'club-manager'],[await actor('annonceur@usms.ac.ma'),events.filter(e=>e.annonceurId),'advertiser']]){
     await p.goto(base+'/#/manage/events')
     await p.locator('.management-toolbar select').selectOption('PUBLIE')
     for(const e of owned){

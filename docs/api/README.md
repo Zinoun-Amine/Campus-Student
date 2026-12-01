@@ -25,7 +25,7 @@ Les sessions utilisent un cookie HttpOnly et une protection CSRF. Le client obti
 | D01 · Modération | Extension SUSPENDU approuvée. L’administrateur suspend un événement publié et le rétablit à PUBLIE. La validation administrative publie un brouillon. Les organisateurs conservent la publication directe. La suspension masque les vues publiques, bloque les nouvelles inscriptions et conserve les inscriptions existantes. |
 | D02 · Photo étudiante | Ajout de photoProfil approuvé, avec URL et fichiers importés conservés dans un volume Docker. |
 | D03 · Contact et bureau du club | Deux champs texte facultatifs, contact et bureau, approuvés et persistés. |
-| D04 · Annonceur partenaire | Le demandeur a confirmé @usms.ma pour tous les annonceurs, avec attribution du rôle par l’administration. |
+| D04 · Annonceur partenaire | Le demandeur a confirmé @usms.ac.ma pour tous les annonceurs, avec attribution du rôle par l’administration. |
 | D05 · Présentation annonceur | Nom, type d’organisme et contact approuvés. Lien club uniquement pour un événement de club. |
 | D06 · Fiche officielle du club | Gestion officielle réservée à l’administration, approuvée. Le responsable gère membres et événements de son club. |
 | D07 · Délai d’annulation | Annulation sans limite horaire approuvée. |

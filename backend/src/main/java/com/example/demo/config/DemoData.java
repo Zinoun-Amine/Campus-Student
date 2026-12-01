@@ -46,10 +46,10 @@ public class DemoData implements ApplicationRunner {
         boolean legacy = definitions.stream().anyMatch(c -> !c[7].isEmpty()
                 && store.exists("SELECT id FROM club WHERE nom_club = ?", c[7]));
         if (legacy) validateLegacy(definitions);
-        UUID admin = user("admin@usms.ma", "Administration", "Campus", "ADMINISTRATEUR");
-        UUID student = user("etudiant@usms.ma", "Étudiant", "Démo", "ETUDIANT");
+        UUID admin = user("admin@usms.ac.ma", "Administration", "Campus", "ADMINISTRATEUR");
+        UUID student = user("etudiant@usms.ac.ma", "Étudiant", "Démo", "ETUDIANT");
         // Email renaming is pending: preserve this advertiser's UUID and credentials.
-        UUID advertiser = user("annonceur@usms.ma", "Service", "Université", "ANNONCEUR");
+        UUID advertiser = user("annonceur@usms.ac.ma", "Service", "Université", "ANNONCEUR");
         Map<String, UUID> clubs = new LinkedHashMap<>();
         for (var definition : definitions) {
             UUID club = club(definition, installLogo(definition, admin));
@@ -64,7 +64,7 @@ public class DemoData implements ApplicationRunner {
             }
         }
         if (legacy) {
-            for (String email : List.of("responsable@usms.ma", "responsable2@usms.ma", "etudiant2@usms.ma")) {
+            for (String email : List.of("responsable@usms.ac.ma", "responsable2@usms.ac.ma", "etudiant2@usms.ac.ma")) {
                 UUID retired = userId(email);
                 store.update("UPDATE utilisateur SET actif = false WHERE id = ? AND email = ?", retired, email);
                 for (UUID club : clubs.values()) {
@@ -97,7 +97,7 @@ public class DemoData implements ApplicationRunner {
                 throw new IllegalStateException("FPK demo cleanup requires review: a published event needs an organizer decision.");
             }
         }
-        for (String email : List.of("responsable@usms.ma", "responsable2@usms.ma", "etudiant2@usms.ma")) {
+        for (String email : List.of("responsable@usms.ac.ma", "responsable2@usms.ac.ma", "etudiant2@usms.ac.ma")) {
             if (!store.exists("SELECT id FROM utilisateur WHERE id = ? AND email = ? AND role = 'ETUDIANT'", userId(email), email)) {
                 throw new IllegalStateException("FPK demo cleanup requires review: a retired seed identity does not match.");
             }

@@ -20,7 +20,7 @@ L’[annuaire USMS](https://www.usms.ac.ma/ar/node/187) documente plusieurs de c
 
 - Seulement sous le profil `demo`, les deux anciennes fixtures sont reconnues par leur nom, description et catégorie. Une collision, un club actif sans lien ou un thème d’événement publié incompatible impose une revue et annule la transaction.
 - `Club Informatique — Démo` devient `AL KHAWARIZMI IT` et `Club Culture — Démo` devient `Beelite Club`, en conservant leurs UUID, dates et références. Les cinq autres clubs sont ajoutés.
-- Le compte `etudiant@usms.ma` reçoit les sept responsabilités approuvées. Les anciens comptes seed `responsable`, `responsable2` et `etudiant2` sont désactivés, sans suppression de leurs lignes ni de leurs historiques. Les deux anciennes responsabilités sur les clubs actifs sont transférées, les adhésions restant conservées.
+- Le compte `etudiant@usms.ac.ma` reçoit les sept responsabilités approuvées. Les anciens comptes seed `responsable`, `responsable2` et `etudiant2` sont désactivés, sans suppression de leurs lignes ni de leurs historiques. Les deux anciennes responsabilités sur les clubs actifs sont transférées, les adhésions restant conservées.
 - Les comptes réels ou non reconnus, les clubs de tests déjà archivés et les événements existants sont conservés. Il n’y a aucune suppression SQL ni modification de Flyway.
 - Les redémarrages ne réinitialisent pas les modifications ultérieures de l’administrateur, les suspensions, les mots de passe, les responsabilités ou les adhésions.
 
@@ -39,7 +39,7 @@ Les dates, statuts, propriétaires et inscriptions restent inchangés. Le nettoy
 
 ## Comptes et décision en attente
 
-Les comptes actifs prédéfinis sont `admin@usms.ma` (ADMINISTRATEUR), `etudiant@usms.ma` (ETUDIANT) et `annonceur@usms.ma` (ANNONCEUR). **Le renommage de l’annonceur en `announcer@usms.ma` est en attente**, conformément à la réponse de l’utilisateur. Aucun changement d’adresse, d’UUID, de mot de passe ou de propriétaire d’événement annonceur n’est effectué.
+Les comptes actifs prédéfinis sont `admin@usms.ac.ma` (ADMINISTRATEUR), `etudiant@usms.ac.ma` (ETUDIANT) et `annonceur@usms.ac.ma` (ANNONCEUR). **Le renommage de l’annonceur en `announcer@usms.ac.ma` est en attente**, conformément à la réponse de l’utilisateur. La migration du domaine ne modifie que le suffixe des adresses existantes ; elle conserve les UUID, mots de passe et propriétaires des événements annonceur.
 
 Sur l’ancienne base, les lignes désactivées restent présentes pour conserver les historiques. Une base nouvellement initialisée contient uniquement les trois comptes prédéfinis. Les tests supplémentaires utilisent la pile jetable `tests/compose.acceptance.yaml`, ses ports 18080/18081/18025/25432 et sa base tmpfs, jamais la base de démonstration.
 
