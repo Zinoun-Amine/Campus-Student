@@ -221,8 +221,7 @@ export function Layout({ user, path, onLogout, children }) {
           {path === "/home" && (
             <div className="greeting">
               <strong>
-                {user ? `Bonjour, ${user.prenom}` : "Bienvenue sur Campus360"}{" "}
-                <span aria-hidden="true">👋</span>
+                {user ? `Bonjour, ${user.prenom}` : "Bienvenue sur Campus360"}
               </strong>
               <span>
                 {user

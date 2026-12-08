@@ -82,7 +82,7 @@ async function geometry(page, role, route) {
 test('Guest homepage uses real events and active clubs; header/actions fit desktop, tablet and mobile', async t => {
   const p = await actor(t)
   await home(p)
-  assert.equal((await p.locator('.greeting strong').textContent()).trim(), 'Bienvenue sur Campus360 👋')
+  assert.equal((await p.locator('.greeting strong').textContent()).trim(), 'Bienvenue sur Campus360')
   assert.equal(await p.locator('.greeting > span').textContent(), "Découvrez la vie étudiante à l'USMS.")
   const clubs = await (await p.request.get(base + '/api/v1/clubs')).json()
   assert.deepEqual(await p.locator('.home-clubs .club-card-title').allTextContents(), clubs.slice(0, 4).map(c => c.nomClub))
@@ -134,7 +134,7 @@ test('Actual signed-in student keeps personalized greeting, navigation and logou
   await login(p)
   await home(p)
   const me = await (await p.request.get(base + '/api/v1/me')).json()
-  assert.equal((await p.locator('.greeting strong').textContent()).trim(), `Bonjour, ${me.prenom} 👋`)
+  assert.equal((await p.locator('.greeting strong').textContent()).trim(), `Bonjour, ${me.prenom}`)
   assert.equal(await p.locator('.guest-actions').count(), 0)
   for (const width of [1440,375]) {
     await p.setViewportSize({width,height:width === 375 ? 768 : 900})
@@ -148,7 +148,7 @@ test('Actual signed-in student keeps personalized greeting, navigation and logou
   await p.locator('.account-menu summary').click()
   await p.getByRole('button', {name:'Se déconnecter',exact:true}).click()
   await p.locator('.guest-actions').waitFor()
-  assert.equal((await p.locator('.greeting strong').textContent()).trim(), 'Bienvenue sur Campus360 👋')
+  assert.equal((await p.locator('.greeting strong').textContent()).trim(), 'Bienvenue sur Campus360')
 })
 
 test('Header login and registration routes preserve the original event/club destination', async t => {

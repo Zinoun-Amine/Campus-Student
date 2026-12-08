@@ -25,14 +25,19 @@ flowchart LR
 | Déploiement | Docker Compose, Nginx | Construction des images, routage `/api/`, stockage persistant et lancement local intégré. |
 | Courriels | SMTP ; Mailpit en démonstration | Livraison des codes OTP et confirmations d’inscription. |
 
-Le backend est organisé principalement sous
-`backend/src/main/java/com/example/demo/` :
+Le backend est organisé sous `backend/src/main/java/ma/usms/campus360/` :
 
-- `web/` : contrôleurs REST, formats de requête et gestion centralisée des erreurs.
-- `service/` : authentification, autorisations, règles métier et courriels.
-- `data/CampusStore.java` : exécution SQL via `JdbcTemplate` et conversion des
-  noms de colonnes SQL en propriétés camelCase.
+- `controller/` : contrôleurs REST.
+- `dto/` : objets de requête validés et réponses typées explicites, notamment
+  l’état de santé.
+- `service/` : authentification, autorisations et règles métier.
+- `repository/JdbcRepository.java` : accès JDBC et conversion des noms de
+  colonnes SQL en propriétés camelCase.
+- `exception/` : erreurs métier et réponses d’erreur REST.
 - `config/` : sécurité, sessions et données de démonstration.
+
+L’application Spring démarre depuis `Campus360Application`; le nom du profil
+`demo` reste réservé à l’initialisation locale des données de démonstration.
 
 La persistance est écrite en SQL avec `JdbcTemplate` ; les dépendances JPA
 présentes dans le projet ne signifient pas que les entités JPA sont utilisées
