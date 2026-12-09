@@ -81,9 +81,14 @@ async function geometry(page) {
         }
       }
     }
+    const navigation = [...document.querySelectorAll('.primary-nav a, .mobile-nav summary')]
+      .filter(link => link.checkVisibility()).map(link => {
+      const r = link.getBoundingClientRect()
+      return { x: r.x, right: r.right, visible: r.width > 0 && r.height > 0 }
+    })
     return { viewport: { width: innerWidth, height: innerHeight }, clientWidth: document.documentElement.clientWidth,
-      documentWidth: document.documentElement.scrollWidth, shell: rect('.app-layout'), sidebar: rect('.sidebar'),
-      main: rect('main'), auth: rect('.auth-layout'), clipped }
+      documentWidth: document.documentElement.scrollWidth, shell: rect('.app-layout'),
+      main: rect('main'), auth: rect('.auth-layout'), navigation, clipped }
   })
 }
 
@@ -91,52 +96,57 @@ function checkGeometry(result, label) {
   assert.ok(result.documentWidth <= result.clientWidth + 1, label + ': document horizontal overflow')
   assert.deepEqual(result.clipped, [], label + ': controls clipped by hidden/clip overflow')
   assert.ok(result.main.x >= -1 && result.main.x + result.main.width <= result.clientWidth + 1, label + ': main fits viewport')
+  assert.ok(result.navigation.every(link => link.visible && link.x >= -1 && link.right <= result.clientWidth + 1),
+    label + ': header navigation fits viewport')
 }
 
-async function checkSidebar(page, width, height, role, path) {
-  const mobile = width <= 900
-  const sidebar = page.locator('.sidebar')
-  if (mobile) {
-    assert.equal(await sidebar.getAttribute('inert'), '')
-    const account = page.locator('.account-menu')
-    if (await account.count()) {
-      await account.locator('summary').click()
-      assert.equal(await account.getAttribute('open'), '')
-    }
-    await page.getByRole('button', { name: 'Ouvrir le menu', exact: true }).click()
-    if (await account.count()) assert.equal(await account.getAttribute('open'), null, 'Account popup cannot overlap the mobile drawer')
-    assert.equal(await sidebar.getAttribute('inert'), null)
-    assert.equal(await page.locator('.workspace').getAttribute('inert'), '')
-  }
-  await sidebar.evaluate(node => { node.scrollTop = node.scrollHeight })
-  const bottom = await sidebar.evaluate(node => {
-    const s = node.getBoundingClientRect(), n = node.querySelector('.sidebar-note').getBoundingClientRect()
-    const link = node.querySelector('.sidebar-note a').getBoundingClientRect()
-    return { top: s.top, bottom: s.bottom, height: s.height, noteTop: n.top, noteBottom: n.bottom,
-      linkTop: link.top, linkBottom: link.bottom, scrollTop: node.scrollTop, scrollHeight: node.scrollHeight,
-      clientHeight: node.clientHeight, hrefs: [...node.querySelectorAll('nav a')].map(a => a.getAttribute('href')) }
-  })
-  assert.ok(Math.abs(bottom.height - height) <= 1 && bottom.top >= -1 && bottom.bottom <= height + 1, 'Sidebar fits available height')
-  assert.ok(bottom.noteTop >= 0 && bottom.noteBottom <= height + 1, 'Complete bottom card is reachable')
-  assert.ok(bottom.linkTop >= 0 && bottom.linkBottom <= height + 1, 'Bottom link is reachable')
-  assert.ok(bottom.hrefs.includes('#/home') && bottom.hrefs.includes('#/events') && bottom.hrefs.includes('#/clubs'))
-  if (role === 'student') assert.ok(bottom.hrefs.includes('#/profile') && !bottom.hrefs.includes('#/admin/users'))
-  if (role === 'manager' && path.startsWith('/manage')) assert.ok(bottom.hrefs.includes('#/manage/members'))
-  if (role === 'advertiser') assert.ok(bottom.hrefs.includes('#/manage/events/new') && !bottom.hrefs.includes('#/manage/members'))
-  if (role === 'admin' && path.startsWith('/admin')) assert.ok(bottom.hrefs.includes('#/admin/users') && bottom.hrefs.includes('#/admin/clubs'))
-  if (role === 'student' && path === '/profile' && width === 1366 && height === 600)
-    await screenshot(page, 'after-sidebar-bottom-1366x600')
-  if (role === 'student' && path === '/profile' && width === 375 && height === 600)
-    await screenshot(page, 'after-mobile-sidebar-375x600')
-  if (mobile) {
+async function checkHeaderNavigation(page, role) {
+  const primaryLinks = page.locator('.primary-nav a')
+  assert.equal(await page.locator('.sidebar').count(), 0, 'Primary navigation is no longer in a sidebar')
+  const viewport = page.viewportSize()
+  if (viewport.width <= 900) {
+    assert.equal(await primaryLinks.first().isVisible(), false)
+    const mobileMenu = page.locator('.mobile-nav')
+    await mobileMenu.locator('summary').click()
+    const mobileHrefs = await mobileMenu.locator('nav a')
+      .evaluateAll(links => links.map(link => link.getAttribute('href')))
+    assert.ok(['#/home', '#/events', '#/clubs'].every(href => mobileHrefs.includes(href)))
+    if (role === 'visitor') assert.ok(mobileHrefs.includes('#/register'))
     await page.keyboard.press('Escape')
-    assert.equal(await sidebar.getAttribute('inert'), '')
-    assert.equal(await page.locator('.workspace').getAttribute('inert'), null)
-    assert.equal(await page.getByRole('button', { name: 'Ouvrir le menu', exact: true }).evaluate(el => el === document.activeElement), true)
-    assert.notEqual(await page.evaluate(() => document.body.style.overflow), 'hidden')
+    assert.equal(await mobileMenu.getAttribute('open'), null)
+  } else {
+    assert.deepEqual(
+      await primaryLinks.evaluateAll(links => links.map(link => link.getAttribute('href'))),
+      ['#/home', '#/events', '#/clubs'],
+    )
   }
-  await sidebar.evaluate(node => { node.scrollTop = 0 })
-  return bottom
+
+  if (role === 'visitor') return
+
+  const account = page.locator('.account-menu')
+  await account.locator('summary').click()
+  const popover = await account.locator('.account-popover').boundingBox()
+  assert.ok(popover.x >= -1 && popover.x + popover.width <= viewport.width + 1,
+    'Profile menu fits the viewport horizontally')
+  assert.ok(popover.y >= -1 && popover.y + popover.height <= viewport.height + 1,
+    'Profile menu fits the viewport vertically')
+  const hrefs = await account.locator('.account-popover a')
+    .evaluateAll(links => links.map(link => link.getAttribute('href')))
+  if (['student', 'manager'].includes(role)) {
+    for (const href of ['#/profile', '#/planning', '#/registrations', '#/memberships'])
+      assert.ok(hrefs.includes(href), 'Student destination is available in Profile: ' + href)
+  }
+  if (['manager', 'advertiser'].includes(role)) {
+    for (const href of ['#/manage', '#/manage/events', '#/manage/events/new'])
+      assert.ok(hrefs.includes(href), 'Organizer destination is available in Profile: ' + href)
+    if (role === 'manager') assert.ok(hrefs.includes('#/manage/members'))
+  }
+  if (role === 'admin') {
+    for (const href of ['#/admin/events', '#/admin/clubs', '#/admin/users'])
+      assert.ok(hrefs.includes(href), 'Admin destination is available in Profile: ' + href)
+  }
+  await page.keyboard.press('Escape')
+  assert.equal(await account.getAttribute('open'), null)
 }
 
 for (const [role, email, routes, primary] of [
@@ -155,7 +165,7 @@ for (const [role, email, routes, primary] of [
         await page.goto(base + '/#' + path)
         await page.locator('main h1').first().waitFor()
         await page.locator('.resource-loading').waitFor({ state: 'hidden' })
-        await page.evaluate(() => { scrollTo(0, 0); document.querySelector('.sidebar').scrollTop = 0 })
+        await page.evaluate(() => scrollTo(0, 0))
         const result = await geometry(page)
         measurements.push({ role, path, ...result })
         checkGeometry(result, role + ' ' + path + ' ' + width + 'x' + height)
@@ -167,8 +177,7 @@ for (const [role, email, routes, primary] of [
             await screenshot(page, 'after-' + name + '-' + width + 'x' + height)
           }
         }
-        if (route === primary || (role === 'manager' && route === '/home'))
-          result.sidebarReachability = await checkSidebar(page, width, height, role, path)
+        if (route === primary) await checkHeaderNavigation(page, role)
       }
     }
   })

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { api, navigate } from "../api.js";
 import { Action } from "../components.jsx";
 import { Icon } from "./Icons.jsx";
@@ -6,20 +6,8 @@ import logo from "../assets/branding/campus360-logo.png";
 import { revealSurface } from "./motion.js";
 
 export function Layout({ user, path, onLogout, children }) {
-  const [open, setOpen] = useState(false);
-  const [mobile, setMobile] = useState(
-    () => window.matchMedia("(max-width:900px)").matches,
-  );
-  const menu = useRef(null);
-  const trigger = useRef(null);
   const accountMenu = useRef(null);
-  function closeNavigation() {
-    setOpen(false);
-    if (mobile)
-      requestAnimationFrame(() =>
-        document.getElementById("main-content")?.focus(),
-      );
-  }
+  const mobileNavigation = useRef(null);
   useEffect(() => {
     const content = document.getElementById("main-content");
     content?.focus({ preventScroll: true });
@@ -34,80 +22,34 @@ export function Layout({ user, path, onLogout, children }) {
   const organizing =
     organizer && (path.startsWith("/manage") || user?.role === "ANNONCEUR");
   const administering = admin && path.startsWith("/admin");
-  useEffect(() => {
-    const media = window.matchMedia("(max-width:900px)");
-    const update = () => {
-      setMobile(media.matches);
-      setOpen(false);
-    };
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
   const campusLinks = [
     ["/home", "Accueil", "home"],
     ["/events", "Événements", "calendar"],
     ["/clubs", "Clubs universitaires", "users"],
   ];
-  const links = administering
+  const studentLinks = student
+    ? [
+        ["/profile", "Mon profil", "user"],
+        ["/planning", "Mon planning", "calendar"],
+        ["/registrations", "Mes inscriptions", "check"],
+        ["/memberships", "Mes adhésions", "users"],
+      ]
+    : [];
+  const organizerLinks = organizer
+    ? [
+        ["/manage", "Tableau de bord", "grid"],
+        ["/manage/events", "Mes événements", "calendar"],
+        ["/manage/events/new", "Créer un événement", "plus"],
+        ...(manager ? [["/manage/members", "Adhésions et membres", "users"]] : []),
+      ]
+    : [];
+  const adminLinks = admin
     ? [
         ["/admin/events", "Modération des événements", "shield"],
         ["/admin/clubs", "Gestion des clubs", "users"],
         ["/admin/users", "Comptes et rôles", "user"],
-        ...campusLinks,
       ]
-    : organizing
-      ? [
-          ["/manage", "Tableau de bord", "grid"],
-          ["/manage/events", "Mes événements", "calendar"],
-          ["/manage/events/new", "Créer un événement", "plus"],
-          ...(manager
-            ? [["/manage/members", "Adhésions et membres", "users"]]
-            : []),
-          ...campusLinks,
-        ]
-      : [
-          ...campusLinks,
-          ...(student
-            ? [
-                ["/planning", "Mon planning", "calendar"],
-                ["/registrations", "Mes inscriptions", "check"],
-                ["/memberships", "Mes adhésions", "users"],
-                ["/profile", "Profil", "user"],
-              ]
-            : []),
-          ...(organizer ? [["/manage", "Espace organisateur", "grid"]] : []),
-          ...(admin ? [["/admin/events", "Administration", "shield"]] : []),
-        ];
-  useEffect(() => {
-    if (!open) return;
-    const original = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const first = menu.current?.querySelector("button, a");
-    first?.focus();
-    function keydown(e) {
-      if (e.key === "Escape") {
-        setOpen(false);
-        requestAnimationFrame(() => trigger.current?.focus());
-      }
-      if (e.key === "Tab") {
-        const nodes = [...menu.current.querySelectorAll("button, a")];
-        const first = nodes[0],
-          last = nodes.at(-1);
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    }
-    document.addEventListener("keydown", keydown);
-    return () => {
-      document.body.style.overflow = original;
-      document.removeEventListener("keydown", keydown);
-    };
-  }, [open]);
+    : [];
   const initials = user
     ? `${user.prenom?.[0] || ""}${user.nom?.[0] || ""}`
     : "";
@@ -115,6 +57,39 @@ export function Layout({ user, path, onLogout, children }) {
     if (/^\/(events|clubs)\/[0-9a-f-]{36}$/i.test(path)) {
       sessionStorage.setItem("campus360:returnTo", path);
     }
+  }
+  function closeAccountMenu(event) {
+    event.currentTarget.closest("details").removeAttribute("open");
+  }
+  function closeMobileNavigation() {
+    mobileNavigation.current?.removeAttribute("open");
+  }
+  function campusNavigationLinks() {
+    return campusLinks.map(([href, label, icon]) => {
+      const active = linkIsActive(href);
+      return (
+        <a
+          key={href}
+          href={`#${href}`}
+          className={active ? "active" : ""}
+          aria-current={active ? "page" : undefined}
+          onClick={closeMobileNavigation}
+        >
+          <Icon name={icon} size={17} />
+          <span>{label}</span>
+        </a>
+      );
+    });
+  }
+  function linkIsActive(href) {
+    return (
+      href === path ||
+      (href === "/home" && path === "/") ||
+      (href === "/events" && path.startsWith("/events/")) ||
+      (href === "/clubs" && path.startsWith("/clubs/")) ||
+      (href === "/manage" && path.startsWith("/manage")) ||
+      (href === "/admin/events" && path.startsWith("/admin/events"))
+    );
   }
   return (
     <div
@@ -130,126 +105,46 @@ export function Layout({ user, path, onLogout, children }) {
       >
         Aller au contenu
       </a>
-      {open && (
-        <button
-          className="menu-backdrop"
-          aria-label="Fermer le menu"
-          onClick={() => {
-            setOpen(false);
-            requestAnimationFrame(() => trigger.current?.focus());
-          }}
-          tabIndex={-1}
-        />
-      )}
-      <aside
-        ref={menu}
-        className={`sidebar ${open ? "is-open" : ""}`}
-        aria-label="Menu Campus360"
-        inert={mobile && !open ? true : undefined}
-        aria-hidden={mobile && !open ? true : undefined}
-      >
-        <button
-          className="mobile-close icon-button"
-          onClick={() => {
-            setOpen(false);
-            requestAnimationFrame(() => trigger.current?.focus());
-          }}
-          aria-label="Fermer le menu"
-        >
-          <Icon name="close" />
-        </button>
-        <a className="brand" href="#/home" onClick={closeNavigation}>
-          <img src={logo} alt="Campus360 — La plateforme de la vie étudiante" />
-        </a>
-        <p className="nav-label">
-          {organizing
-            ? "ESPACE ORGANISATEUR"
-            : admin
-              ? "CAMPUS360 · USMS"
-              : "MENU PRINCIPAL"}
-        </p>
-        <nav aria-label="Navigation principale">
-          {links.map(([href, label, icon]) => {
-            const active =
-              href === path ||
-              (href === "/events" && path.startsWith("/events/")) ||
-              (href === "/clubs" && path.startsWith("/clubs/"));
-            return (
-              <a
-                key={href}
-                href={`#${href}`}
-                className={active ? "active" : ""}
-                aria-current={active ? "page" : undefined}
-                onClick={closeNavigation}
-              >
-                <Icon name={icon} />
-                <span>{label}</span>
-              </a>
-            );
-          })}
-        </nav>
-        <div className="sidebar-note">
-          <strong>
-            {organizing
-              ? "Campus360 · Organisateur"
-              : "Votre campus, en un seul endroit"}
-          </strong>
-          <p>
-            {organizing
-              ? "Préparez vos événements et animez la vie du campus."
-              : "Retrouvez vos activités, vos clubs et vos inscriptions."}
-          </p>
-          <a href="#/events" onClick={closeNavigation}>
-            Explorer le campus <Icon name="arrow" size={14} />
-          </a>
-        </div>
-      </aside>
-      <div className="workspace" inert={open ? true : undefined}>
+      <div className="workspace">
         <header className="topbar">
-          <button
-            ref={trigger}
-            className="mobile-menu icon-button"
-            aria-label="Ouvrir le menu"
-            aria-expanded={open}
-            onClick={() => {
-              accountMenu.current?.removeAttribute("open");
-              setOpen(true);
+          <a className="brand topbar-brand" href="#/home" aria-label="Campus360 — Accueil">
+            <img src={logo} alt="" />
+          </a>
+          <nav className="primary-nav" aria-label="Navigation principale">
+            {campusNavigationLinks()}
+          </nav>
+          <details
+            ref={mobileNavigation}
+            className="mobile-nav"
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.currentTarget.removeAttribute("open");
+                e.currentTarget.querySelector("summary").focus();
+              }
             }}
           >
-            <Icon name="menu" />
-          </button>
-          {path === "/home" && (
-            <div className="greeting">
-              <strong>
-                {user ? `Bonjour, ${user.prenom}` : "Bienvenue sur Campus360"}
-              </strong>
-              <span>
-                {user
-                  ? "Explorez ce qui se passe sur votre campus."
-                  : "Découvrez la vie étudiante à l'USMS."}
-              </span>
-            </div>
-          )}
-          <form
-            className="global-search"
-            role="search"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const q = new FormData(e.currentTarget).get("q").trim();
-              navigate(`/events${q ? `?q=${encodeURIComponent(q)}` : ""}`);
-            }}
-          >
-            <Icon name="search" size={18} />
-            <input
-              name="q"
-              aria-label="Rechercher un événement"
-              placeholder="Rechercher un événement…"
-              type="search"
-            />
-            <button type="submit" className="sr-only">
-              Rechercher
-            </button>
-          </form>
+            <summary
+              aria-label="Ouvrir la navigation"
+              onClick={() => accountMenu.current?.removeAttribute("open")}
+            >
+              <Icon name="menu" size={18} />
+              <span>Menu</span>
+            </summary>
+            <nav className="mobile-nav-popover" aria-label="Navigation principale">
+              {campusNavigationLinks()}
+              {!user && (
+                <a
+                  href="#/register"
+                  onClick={(event) => {
+                    rememberPublicDetail();
+                    closeMobileNavigation(event);
+                  }}
+                >
+                  Créer un compte
+                </a>
+              )}
+            </nav>
+          </details>
           {user ? (
             <details
               ref={accountMenu}
@@ -261,7 +156,10 @@ export function Layout({ user, path, onLogout, children }) {
                 }
               }}
             >
-              <summary aria-label={`Compte de ${user.prenom} ${user.nom}`}>
+              <summary
+                aria-label={`Profil de ${user.prenom} ${user.nom}`}
+                onClick={() => mobileNavigation.current?.removeAttribute("open")}
+              >
                 <span className="avatar">
                   {user.profile?.photoProfil ? (
                     <img src={user.profile.photoProfil} alt="" />
@@ -269,21 +167,64 @@ export function Layout({ user, path, onLogout, children }) {
                     initials
                   )}
                 </span>
+                <span className="profile-label">Profil</span>
+                <span className="profile-caret" aria-hidden="true">⌄</span>
               </summary>
               <div className="account-popover">
                 <strong>
                   {user.prenom} {user.nom}
                 </strong>
                 <small>{user.email}</small>
-                {student && (
-                  <a
-                    href="#/profile"
-                    onClick={(e) =>
-                      e.currentTarget.closest("details").removeAttribute("open")
-                    }
-                  >
-                    Mon profil
-                  </a>
+                {studentLinks.length > 0 && (
+                  <nav className="account-links" aria-label="Espace étudiant">
+                    <strong className="account-section-title">Mon espace étudiant</strong>
+                    {studentLinks.map(([href, label, icon]) => (
+                      <a
+                        key={href}
+                        href={`#${href}`}
+                        className={linkIsActive(href) ? "active" : ""}
+                        aria-current={linkIsActive(href) ? "page" : undefined}
+                        onClick={closeAccountMenu}
+                      >
+                        <Icon name={icon} size={17} />
+                        {label}
+                      </a>
+                    ))}
+                  </nav>
+                )}
+                {organizerLinks.length > 0 && (
+                  <nav className="account-links" aria-label="Espace organisateur">
+                    <strong className="account-section-title">Espace organisateur</strong>
+                    {organizerLinks.map(([href, label, icon]) => (
+                      <a
+                        key={href}
+                        href={`#${href}`}
+                        className={linkIsActive(href) ? "active" : ""}
+                        aria-current={linkIsActive(href) ? "page" : undefined}
+                        onClick={closeAccountMenu}
+                      >
+                        <Icon name={icon} size={17} />
+                        {label}
+                      </a>
+                    ))}
+                  </nav>
+                )}
+                {adminLinks.length > 0 && (
+                  <nav className="account-links" aria-label="Administration">
+                    <strong className="account-section-title">Administration</strong>
+                    {adminLinks.map(([href, label, icon]) => (
+                      <a
+                        key={href}
+                        href={`#${href}`}
+                        className={linkIsActive(href) ? "active" : ""}
+                        aria-current={linkIsActive(href) ? "page" : undefined}
+                        onClick={closeAccountMenu}
+                      >
+                        <Icon name={icon} size={17} />
+                        {label}
+                      </a>
+                    ))}
+                  </nav>
                 )}
                 <Action
                   onClick={async () => {

@@ -63,7 +63,7 @@ async function geometry(page, role, route) {
     return {
       width: innerWidth, height: innerHeight,
       overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-      actions: [...document.querySelectorAll('.guest-actions a, .account-menu summary, .global-search input')].map(el => {
+      actions: [...document.querySelectorAll('.guest-actions a, .account-menu summary, .mobile-nav summary, .primary-nav a')].filter(el => el.checkVisibility()).map(el => {
         const r = el.getBoundingClientRect()
         const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
         return { name: el.textContent.trim() || el.getAttribute('aria-label'),
@@ -82,8 +82,11 @@ async function geometry(page, role, route) {
 test('Guest homepage uses real events and active clubs; header/actions fit desktop, tablet and mobile', async t => {
   const p = await actor(t)
   await home(p)
-  assert.equal((await p.locator('.greeting strong').textContent()).trim(), 'Bienvenue sur Campus360')
-  assert.equal(await p.locator('.greeting > span').textContent(), "Découvrez la vie étudiante à l'USMS.")
+  assert.equal(await p.locator('.greeting').count(), 0)
+  assert.deepEqual(
+    await p.locator('.primary-nav a').evaluateAll(links => links.map(link => link.getAttribute('href'))),
+    ['#/home', '#/events', '#/clubs'],
+  )
   const clubs = await (await p.request.get(base + '/api/v1/clubs')).json()
   assert.deepEqual(await p.locator('.home-clubs .club-card-title').allTextContents(), clubs.slice(0, 4).map(c => c.nomClub))
   assert.ok(clubs.every(c => c.statutActif))
@@ -128,27 +131,30 @@ test('Guest homepage uses real events and active clubs; header/actions fit deskt
   assert.equal(await p.evaluate(() => sessionStorage.getItem('campus360:returnTo')), clubHref.slice(1))
 })
 
-test('Actual signed-in student keeps personalized greeting, navigation and logout state', async t => {
+test('Student pages are available from Profile and the compact menu works on mobile', async t => {
   const p = await actor(t)
   await p.goto(base + '/#/login')
   await login(p)
   await home(p)
-  const me = await (await p.request.get(base + '/api/v1/me')).json()
-  assert.equal((await p.locator('.greeting strong').textContent()).trim(), `Bonjour, ${me.prenom}`)
+  assert.equal(await p.locator('.greeting').count(), 0)
   assert.equal(await p.locator('.guest-actions').count(), 0)
   for (const width of [1440,375]) {
     await p.setViewportSize({width,height:width === 375 ? 768 : 900})
     await geometry(p, 'student', '/home')
     await screen(p, 'student-home-' + width)
   }
-  await p.getByRole('button', {name:'Ouvrir le menu',exact:true}).click()
+  await p.locator('.mobile-nav summary').click()
+  await p.locator('.mobile-nav').getByRole('link', {name:'Clubs universitaires',exact:true}).waitFor()
+  await p.keyboard.press('Escape')
+  await p.locator('.account-menu summary').click()
   await p.getByRole('link', {name:'Mon planning',exact:true}).waitFor()
   await p.getByRole('link', {name:'Mes adhésions',exact:true}).waitFor()
-  await p.locator('.sidebar').getByRole('button', {name:'Fermer le menu',exact:true}).click()
+  assert.equal(await p.locator('.sidebar').count(), 0)
+  await p.keyboard.press('Escape')
   await p.locator('.account-menu summary').click()
   await p.getByRole('button', {name:'Se déconnecter',exact:true}).click()
   await p.locator('.guest-actions').waitFor()
-  assert.equal((await p.locator('.greeting strong').textContent()).trim(), 'Bienvenue sur Campus360')
+  assert.equal(await p.locator('.mobile-nav').isVisible(), true)
 })
 
 test('Header login and registration routes preserve the original event/club destination', async t => {
